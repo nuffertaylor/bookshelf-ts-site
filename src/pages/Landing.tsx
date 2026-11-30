@@ -12,7 +12,6 @@ export function Landing({ widgetCallback } : defaultProps){
       <div>
         <button id="bs_enter_button" className="bs_button" onClick={load_create}>generate</button>
       </div>
-      <div className="landing_text">based on your goodreads</div>
       <div className={"a_ a_".concat(colorScheme)} onClick={()=>{document.getElementById("howto")?.click();}}>How do I use this site?</div>
     </div>
 );
