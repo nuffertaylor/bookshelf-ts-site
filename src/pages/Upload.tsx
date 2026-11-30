@@ -54,8 +54,18 @@ interface spinePostResponse {
 
 //TODO: if a user uploads a landscape image, it totally messes up the CSS. Now, this might not be a problem, as almost all book spines should be portrait, but if we get a landscape image, maybe we can rotate it for the user.
 
+function validDimensions(dimensions: unknown): boolean {
+  if (typeof dimensions !== "string") return false;
+
+  const parts = dimensions.split(/[xX]/);
+  return parts.length === 3 && parts.every(part => {
+    const text = part.trim();
+    const value = Number(text);
+    return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) && Number.isFinite(value) && value > 0;
+  });
+}
+
 export function Upload({widgetCallback, prefill, originCallback, foundBook} : uploadProps){
-  const validDimensions = (string : string) => { return (string.match(/^([0-9]+\.*[0-9]* *[xX] *){2}([0-9]+\.*[0-9]*)/) != null); }
   const { colorScheme } = useContext(ColorSchemeCtx);
   
   // Books that came from a Hardcover shelf have a Hardcover id but no Goodreads id.
@@ -145,7 +155,7 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
     else { document.getElementById("book_id")?.classList.remove("bs_failed_input"); }
 
     if(!validDimensions(formState.dimensions)) {
-      toast.error("Invalid dimension input. Should be in format 1 x 2 x 3");
+      toast.error("Enter three positive measurements in inches, like 6 x 1.18 x 9.");
       document.getElementById("dimensions")?.classList.add("bs_failed_input");
       validInput = false;
     }

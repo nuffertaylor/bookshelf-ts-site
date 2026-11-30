@@ -12,6 +12,7 @@ export interface book {
   user_read_at? : string,
   average_rating ?: string,
   user_rating ?: string,
+  generatedSpineHeightInches ?: number,
   hardcover_book_id ?: string | number | null  // set for books that came from Hardcover (they have no Goodreads book_id)
 }
 export interface foundBook extends book {

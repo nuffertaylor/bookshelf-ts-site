@@ -12,6 +12,7 @@ import { Upload } from './Upload';
 import { Loading } from './Loading';
 import { fetchShelf } from '../utils/shelfSource';
 import { alphabetize_by_title_algo } from './SortBy';
+import { generate_spine_height_inches, get_default_shelf_height_inches } from '../utils/utilities';
 
 export interface SelectEditionProps extends defaultProps {
   found : Array<foundBook>,
@@ -89,7 +90,11 @@ export function SelectEdition({found, foundOptions, unfound, widgetCallback, sou
     widgetCallback(<Loading/>);
     const booklist : Array<foundBook> = currentPicks();
     if(generateFakes && unfound) {
-      unfound.forEach(u => booklist.push(u as foundBook));
+      const shelfHeight = get_default_shelf_height_inches(booklist);
+      unfound.forEach(u => booklist.push({
+        ...u,
+        generatedSpineHeightInches: generate_spine_height_inches(shelfHeight),
+      } as foundBook));
     }
     widgetCallback(<SortBy widgetCallback={widgetCallback} booklist={booklist}/>);
   };

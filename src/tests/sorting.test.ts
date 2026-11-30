@@ -1,4 +1,4 @@
-import { foundBook } from '../types/interfaces';
+import { book, foundBook } from '../types/interfaces';
 import {
   alphabetize_by_title_algo, alphabetize_list_by_title, alphabetize_list_by_author,
   sort_books_by_color, sort_books_by_date, sort_books_by_height, sort_books_by_rating, sort_books_by_year
@@ -12,7 +12,7 @@ const goodreads = (o : Partial<foundBook> & { title : string }) : foundBook =>
 const hardcover = (o : Partial<foundBook> & { title : string }) : foundBook =>
   ({ ...base, author: "Some Author", book_id: "", hardcover_book_id: 1, ...o });
 
-const titles = (books : foundBook[]) => books.map(b => b.title);
+const titles = (books : book[]) => books.map(b => b.title);
 
 describe.each([["goodreads", goodreads], ["hardcover", hardcover]])("sorting (%s books)", (_name, make) => {
   describe("title", () => {
@@ -73,6 +73,17 @@ describe.each([["goodreads", goodreads], ["hardcover", hardcover]])("sorting (%s
     it("sorts shortest first using the tallest dimension", () => {
       const list = [make({title: "tall", dimensions: "10 x 6 x 1"}), make({title: "short", dimensions: "1 x 7 x 5"}), make({title: "mid", dimensions: "8 x 5 x 1"})];
       expect(titles(sort_books_by_height(list))).toEqual(["short", "mid", "tall"]);
+    });
+
+    it("keeps books with missing or invalid dimensions at the end", () => {
+      const list = [
+        make({title: "tall", dimensions: "10 x 6 x 1"}),
+        {title: "unmatched", author: "Some Author", book_id: "unmatched"},
+        make({title: "invalid", dimensions: "unknown"}),
+        make({title: "short", dimensions: "7 x 5 x 1"}),
+      ];
+      expect(titles(sort_books_by_height(list))).toEqual(["short", "tall", "unmatched", "invalid"]);
+      expect(titles(list)).toEqual(["tall", "unmatched", "invalid", "short"]);
     });
   });
 

@@ -139,7 +139,11 @@ export const remove_text_title = (url : string) => { return url.split(/-/)[0]; }
 export const remove_non_numeric_char_from_str = (str : string) => { return str.replace(/\D/g,''); };
 
 export const split_dimensions_str_into_h_w_l = (dimensions : string) => {
-  const int_arr : number[] = dimensions.toLowerCase().split('x').map(item => parseFloat(item.trim()));
+  // Some existing spine uploads end the dimension string with an inch mark.
+  const int_arr = dimensions.trim().replace(/"$/, "").split(/[xX]/).map(item => {
+    const value = item.trim();
+    return value === "" ? NaN : Number(value);
+  });
   const h = Math.max(...int_arr);
   const w = Math.min(...int_arr);
   // the length is the middle value, which also handles ties (9 x 6 x 6 -> 6).
@@ -174,12 +178,23 @@ export const convert_in_to_cm = (inValue: number): number => {
 const DEFAULT_SHELF_HEIGHT_INCHES = 10.5;
 const SHELF_HEIGHT_MARGIN_INCHES = .1;
 
+export function generate_spine_height_inches(shelfHeightInches: number): number {
+  const maximum = Math.min(shelfHeightInches, Math.max(6.5, shelfHeightInches - 1));
+  const minimum = Math.min(6.5, maximum);
+  return minimum + Math.random() * (maximum - minimum);
+}
+
+export function get_book_height_inches(book: book & { dimensions?: string | null }): number {
+  if (book.generatedSpineHeightInches !== undefined) return book.generatedSpineHeightInches;
+  return typeof book.dimensions === "string" ? split_dimensions_str_into_h_w_l(book.dimensions).h : NaN;
+}
+
 // height in inches of the tallest book with known dimensions, or 0 if none are known
-export function get_tallest_book_inches(books: Array<book | foundBook>): number {
+export function get_tallest_book_inches(books: Array<book | foundBook>, includeGenerated = true): number {
   let tallest = 0;
   for (const b of books) {
-    if (!('dimensions' in b) || !b.dimensions) { continue; }
-    const height = Math.max(...b.dimensions.toLowerCase().split('x').map(d => Number(d.trim())));
+    if (!includeGenerated && b.generatedSpineHeightInches !== undefined) { continue; }
+    const height = get_book_height_inches(b);
     if (Number.isFinite(height) && height > tallest) { tallest = height; }
   }
   return tallest;
@@ -187,7 +202,7 @@ export function get_tallest_book_inches(books: Array<book | foundBook>): number 
 
 // default shelf height is .1 inches taller than the tallest book with known dimensions
 export function get_default_shelf_height_inches(books: Array<book | foundBook>): number {
-  const tallest = get_tallest_book_inches(books);
+  const tallest = get_tallest_book_inches(books, false);
   if (tallest === 0) { return DEFAULT_SHELF_HEIGHT_INCHES; }
   return Math.round((tallest + SHELF_HEIGHT_MARGIN_INCHES) * 100) / 100;
 }

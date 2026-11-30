@@ -93,6 +93,9 @@ describe("split_dimensions_str_into_h_w_l", () => {
   it("gives NaN for unparseable input rather than throwing", () => {
     expect(split_dimensions_str_into_h_w_l("unknown").h).toBeNaN();
   });
+  it("reads a stored dimension string with a trailing inch mark", () => {
+    expect(split_dimensions_str_into_h_w_l('9.44 x 6.29 x 1.61"')).toEqual({ h: 9.44, w: 1.61, l: 6.29 });
+  });
 });
 
 describe("unit conversion", () => {
@@ -122,6 +125,7 @@ describe("shelf height", () => {
   it("get_default_shelf_height_inches is .1 taller than the tallest book", () => {
     expect(get_default_shelf_height_inches([withDims("9 x 6 x 1")])).toBe(9.1);
     expect(get_default_shelf_height_inches([withDims("10.25 x 7 x 2")])).toBe(10.35);
+    expect(get_default_shelf_height_inches([withDims('9.44 x 6.29 x 1.61"')])).toBe(9.54);
   });
   it("falls back to 10.5 when no book has known dimensions", () => {
     expect(get_default_shelf_height_inches([])).toBe(10.5);

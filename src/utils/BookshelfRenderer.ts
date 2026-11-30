@@ -1,5 +1,6 @@
 import { IMG_URL_PREFIX } from "../types/constants";
 import { book, foundBook } from "../types/interfaces";
+import { generate_spine_height_inches, split_dimensions_str_into_h_w_l } from "./utilities";
 
 interface Dimensions {
   width: number;
@@ -112,15 +113,10 @@ export class BookshelfRenderer {
   }
 
   private convertBookDimensionsToPx(book: foundBook): Dimensions {
-    const dimensions = book.dimensions.toLowerCase().split('x');
-    const pxValues = dimensions.map(dimension => {
-      const floatValue = Number(dimension.trim());
-      return this.convertInchesToPx(floatValue);
-    }).sort((a: number, b: number) => a - b);
-    // smallest value should be spine width, largest should be height
+    const { h, w } = split_dimensions_str_into_h_w_l(book.dimensions);
     return {
-      width: pxValues[0],
-      height: pxValues[2],
+      width: this.convertInchesToPx(w),
+      height: this.convertInchesToPx(h),
     }
   }
 
@@ -244,13 +240,11 @@ export class BookshelfRenderer {
     // create a new canvas
     const spineCanvas = document.createElement("canvas");
 
-    // Come up with a random height and width in a certain inch range, then convert to px
-    const MINIMUM_HEIGHT_INCHES = 6.5;
-    const MAXIMUM_HEIGHT_INCHES = this.shelfHeightInches - 1; // 1 inch shorter than shelf height
     const MINIMUM_WIDTH_INCHES = .75;
     const MAXIMUM_WIDTH_INCHES = 2;
     const widthInPx = Math.floor(this.convertInchesToPx(this.getRandomFloatInIntRange(MINIMUM_WIDTH_INCHES, MAXIMUM_WIDTH_INCHES)));
-    const heightInPx = Math.floor(this.convertInchesToPx(this.getRandomFloatInIntRange(MINIMUM_HEIGHT_INCHES, MAXIMUM_HEIGHT_INCHES)));
+    const heightInches = incompleteBook.generatedSpineHeightInches ?? generate_spine_height_inches(this.shelfHeightInches);
+    const heightInPx = this.convertInchesToPx(heightInches);
     
     // inverse height and width so the book is laying on its side (easier for writing text)
     spineCanvas.height = widthInPx;

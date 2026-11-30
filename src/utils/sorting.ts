@@ -1,5 +1,5 @@
 import { book, foundBook } from '../types/interfaces';
-import { get_year_from_date_str, split_dimensions_str_into_h_w_l } from './utilities';
+import { get_book_height_inches, get_year_from_date_str } from './utilities';
 import { sort_by_color } from './colorSort';
 
 // Sorting algorithms for the "Sort by" screen. Kept out of the component so they can be unit tested.
@@ -136,14 +136,13 @@ export const sort_books_by_rating = (books : foundBook[], rating_type : "user_ra
   });
 };
 
-export const sort_books_by_height = (books : foundBook[]) => {
-  return books.sort((a,b) => {
-    const dim_a = split_dimensions_str_into_h_w_l(a.dimensions);
-    const dim_b = split_dimensions_str_into_h_w_l(b.dimensions);
-    if(dim_a.h < dim_b.h) return -1;
-    if(dim_a.h > dim_b.h) return 1;
-    return 0;
-  });
+export const sort_books_by_height = <T extends book & { dimensions?: string | null }>(books : T[]) => {
+  return books.map(book => {
+    const height = get_book_height_inches(book);
+    return { book, height: Number.isFinite(height) && height > 0 ? height : Infinity };
+  })
+    .sort((a, b) => a.height === b.height ? 0 : a.height - b.height)
+    .map(({ book }) => book);
 };
 
 // Oldest first. Books with a missing or unparseable date go last, ordered by title.
