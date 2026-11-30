@@ -232,7 +232,7 @@ describe("picking a result", () => {
     expect(widgetCallback.mock.calls[0][0].props.prefill).toEqual({ book_id : "", hardcover_book_id : 5, title : "Odd", author : "", pubDate : "1999", isbn : "", isbn13 : "" });
   });
 
-  it("shows the already-uploaded tag when coming back after a successful upload", () => {
+  it("returns to an empty, focused search after a successful upload", () => {
     const { widgetCallback, showWidget } = renderSearch();
     type("hail"); search();
     resolve(0, ok(book(77, "Project Hail Mary")));
@@ -241,6 +241,12 @@ describe("picking a result", () => {
     showWidget();   // Upload replaces the search, as in App
     widgetCallback.mock.calls[0][0].props.originCallback(true, "up1");
     showWidget();
+    expect(input()).toHaveValue("");
+    expect(input()).toHaveFocus();
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(mockedSearch).toHaveBeenCalledTimes(1);
+
+    type("hail"); search();
     expect(screen.getByText("You've uploaded this")).toBeInTheDocument();
     expect(mockedSearch).toHaveBeenCalledTimes(1);
   });

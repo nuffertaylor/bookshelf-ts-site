@@ -29,7 +29,7 @@ const cacheSet = (q : string, results : hardcoverSearchResult[]) => {
   if(searchCache.size >= CACHE_LIMIT) searchCache.delete(searchCache.keys().next().value as string);
   searchCache.set(cacheKey(q), { results, at : Date.now() });
 };
-// After a successful upload, flag the book in this user's cached lists so the tag shows when the search comes back.
+// After a successful upload, flag the book in this user's cached lists for future searches.
 const markUploaded = (hardcoverBookId : number) => {
   const prefix = cacheKey("");
   searchCache.forEach((entry, key) => {
@@ -40,13 +40,14 @@ const markUploaded = (hardcoverBookId : number) => {
 export function clearHardcoverSearchCache(){ searchCache.clear(); }
 
 interface hardcoverBookSearchProps extends defaultProps {
-  initialQuery ?: string
+  initialQuery ?: string;
+  focusSearchOnMount ?: boolean;
 }
 
 const yearOf = (pubDate ?: unknown) => String(pubDate ?? "").match(/\d{4}/)?.[0] ?? "";
 
 // Lets a signed-in user with Hardcover linked find a book to contribute a spine for.
-export function HardcoverBookSearch({ widgetCallback, initialQuery = "" } : hardcoverBookSearchProps){
+export function HardcoverBookSearch({ widgetCallback, initialQuery = "", focusSearchOnMount = false } : hardcoverBookSearchProps){
   const { colorScheme } = useContext(ColorSchemeCtx);
   const signedIn = !!getCookie("authtoken");
   const linked = !!getCookie("hardcover_username");
@@ -114,7 +115,7 @@ export function HardcoverBookSearch({ widgetCallback, initialQuery = "" } : hard
     });
   };
 
-  // Restore cached results when returning from Upload.
+  // Restore cached results when returning from Upload with the previous query.
   useEffect(() => {
     if(!canSearch || !initialQuery) return;
     const cached = cacheGet(initialQuery.trim());
@@ -137,7 +138,11 @@ export function HardcoverBookSearch({ widgetCallback, initialQuery = "" } : hard
     const q = lastQuery.current;
     // Upload calls originCallback(true, id) after a successful upload.
     const originCallback = (uploaded ?: boolean) => {
-      if(uploaded === true) markUploaded(r.hardcover_book_id);
+      if(uploaded === true){
+        markUploaded(r.hardcover_book_id);
+        widgetCallback(<HardcoverBookSearch widgetCallback={widgetCallback} focusSearchOnMount/>);
+        return;
+      }
       widgetCallback(<HardcoverBookSearch widgetCallback={widgetCallback} initialQuery={q}/>);
     };
     widgetCallback(
@@ -194,6 +199,7 @@ export function HardcoverBookSearch({ widgetCallback, initialQuery = "" } : hard
         aria-label="Search Hardcover by title"
         type="text"
         placeholder="Search by title"
+        autoFocus={focusSearchOnMount}
         className={"bs_text_input bs_text_input_".concat(colorScheme)}
         value={query}
         onChange={e => {
