@@ -1,5 +1,5 @@
-import React, { useContext } from "react";
-import { getCookie, loggedIn, onlyNumbers, sendPostRequestToServer } from "../utils/utilities";
+import React, { useContext, useRef, useState } from "react";
+import { getCookie, loggedIn, onlyNumbers, sendPostRequestToServer, split_dimensions_str_into_h_w_l } from "../utils/utilities";
 import { book, defaultProps, foundBook } from "../types/interfaces";
 import { Loading } from "./Loading";
 // @ts-ignore
@@ -9,6 +9,9 @@ import { ColorSchemeCtx } from "../ColorSchemeContext";
 import { toast } from "react-toastify";
 import { IMG_URL_PREFIX } from "../types/constants";
 const SHOW_PREVIOUSLY_UPLOAD_IMAGE : boolean = false;
+const MILLIMETERS_PER_INCH = 25.4;
+const HEIGHT_CHANGE_THRESHOLD_INCHES = 0.01;
+type HeightUnit = "in" | "mm";
 
 // TODO: Integrate an auto spine editor, in case the spine they provide isn't properly framed, perspective shifted, or cropped. (BIG JOB)
 
@@ -20,7 +23,6 @@ interface uploadProps extends defaultProps{
 interface uploadForm {
   title:string,
   book_id:string,
-  dimensions:string,
   pubDate?:string,
   authorName?:string,
   genre?:string,
@@ -52,17 +54,18 @@ interface spinePostResponse {
   } | string
 }
 
-//TODO: if a user uploads a landscape image, it totally messes up the CSS. Now, this might not be a problem, as almost all book spines should be portrait, but if we get a landscape image, maybe we can rotate it for the user.
+function parseBookHeightInches(input: string, unit: HeightUnit): number | undefined {
+  const text = input.trim().replace(",", ".");
+  const measurement = Number(text);
+  const height = unit === "mm" ? measurement / MILLIMETERS_PER_INCH : measurement;
+  if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) && Number.isFinite(height) && height > 0) {
+    return height;
+  }
+}
 
-function validDimensions(dimensions: unknown): boolean {
-  if (typeof dimensions !== "string") return false;
-
-  const parts = dimensions.split(/[xX]/);
-  return parts.length === 3 && parts.every(part => {
-    const text = part.trim();
-    const value = Number(text);
-    return /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text) && Number.isFinite(value) && value > 0;
-  });
+function displayMeasurement(inches: number, unit: HeightUnit, precision: number): number {
+  const value = unit === "mm" ? inches * MILLIMETERS_PER_INCH : inches;
+  return Number(value.toPrecision(precision));
 }
 
 export function Upload({widgetCallback, prefill, originCallback, foundBook} : uploadProps){
@@ -72,9 +75,9 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
   const identified = foundBook ?? prefill;
   const hardcoverOnly = !!identified && !identified.book_id && !!identified.hardcover_book_id;
   let disable_title = false, disable_book_id = false, disable_author = false, disable_pubDate = false, disable_genre = false;
-  let defaultFormState : uploadForm = {title:"", book_id:"", dimensions:"", pubDate:"", authorName:"", genre:""}
+  let defaultFormState : uploadForm = {title:"", book_id:"", pubDate:"", authorName:"", genre:""}
   if(prefill) {
-    defaultFormState = {title : prefill.title, book_id : prefill.book_id, dimensions : "", pubDate : prefill.pubDate, authorName : prefill.author, genre : prefill.genre};
+    defaultFormState = {title : prefill.title, book_id : prefill.book_id, pubDate : prefill.pubDate, authorName : prefill.author, genre : prefill.genre};
      //use !! to convert non-empty string to true
     disable_title = !!prefill.title;
     disable_book_id = !!prefill.book_id;
@@ -83,13 +86,48 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
     disable_genre = !!prefill.genre;
   }
   if(foundBook) {
-    defaultFormState = {title : foundBook.title, book_id : foundBook.book_id, dimensions : foundBook.dimensions, pubDate : foundBook.pubDate, authorName : foundBook.author, genre : foundBook.genre};
+    defaultFormState = {title : foundBook.title, book_id : foundBook.book_id, pubDate : foundBook.pubDate, authorName : foundBook.author, genre : foundBook.genre};
   }
 
+  const savedDimensions = foundBook?.dimensions;
+  const savedMeasurements = typeof savedDimensions === "string"
+    ? split_dimensions_str_into_h_w_l(savedDimensions)
+    : undefined;
+  const savedHeight = savedMeasurements?.h ?? NaN;
+  const savedImage = foundBook?.fileName ? IMG_URL_PREFIX + foundBook.fileName : "";
+
   const [formState, setFormState] = React.useState<uploadForm>(defaultFormState);
-  const [b64Image, setB64Image] = React.useState<string>(foundBook ? IMG_URL_PREFIX + foundBook.fileName : "");
-  const [display_uploaded, set_display_uploaded] = React.useState<boolean>(foundBook ? true : false);
+  const [heightField, setHeightField] = useState(() => {
+    const inches = Number.isFinite(savedHeight) && savedHeight > 0 ? savedHeight : undefined;
+    return { text: inches === undefined ? "" : String(inches), unit: "in" as HeightUnit, inches };
+  });
+  const [b64Image, setB64Image] = useState(savedImage);
+  const [preview, setPreview] = useState<{src: string; image: HTMLImageElement | null}>();
+  const fileReader = useRef<FileReader | null>(null);
   const [dragging, setDragging] = React.useState<boolean>(false);
+
+  const {text: heightInput, unit: heightUnit, inches: height} = heightField;
+  const changeHeight = (text: string) => setHeightField({
+    text, unit: heightUnit, inches: parseBookHeightInches(text, heightUnit),
+  });
+  const changeHeightUnit = (unit: HeightUnit) => setHeightField({
+    unit, inches: height,
+    text: height === undefined ? heightInput : String(displayMeasurement(height, unit, 12)),
+  });
+
+  const keepUpload = !!savedImage && b64Image === savedImage;
+  const unchangedDimensions = keepUpload && height !== undefined
+    && Math.abs(height - savedHeight) < HEIGHT_CHANGE_THRESHOLD_INCHES && savedMeasurements
+    && Number.isFinite(savedMeasurements.w) && savedMeasurements.w > 0 ? savedDimensions : undefined;
+  const image = preview?.src === b64Image ? preview.image : undefined;
+  const measuredThickness = height !== undefined && image && image.naturalHeight > 0
+    && image.naturalWidth <= image.naturalHeight
+    ? height * (image.naturalWidth / image.naturalHeight)
+    : undefined;
+  const thickness = measuredThickness !== undefined && Number.isFinite(measuredThickness) && measuredThickness > 0
+    ? measuredThickness
+    : undefined;
+
   const loadImageFile = (file : File)=>{
     if(!["image/png", "image/jpg", "image/jpeg"].includes(file.type)){
       toast.info("Please select a png or jpg image.");
@@ -100,11 +138,14 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
       toast.info("Please select a file with a size less than 5 MB. (You can probably get this file size by running your image through a compressor or converting it to a jpg)");
       return;
     }
-    var reader = new FileReader();
+    const reader = new FileReader();
+    fileReader.current = reader;
     reader.onloadend = function() {
+      if(fileReader.current !== reader) return;
+      fileReader.current = null;
       if(typeof reader.result === "string") {
+        if(reader.result !== b64Image) setPreview(undefined);
         setB64Image(reader.result);
-        set_display_uploaded(true);
       } else {
         toast.error("something went wrong with that file upload, please try again.");
       }
@@ -154,12 +195,12 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
     } 
     else { document.getElementById("book_id")?.classList.remove("bs_failed_input"); }
 
-    if(!validDimensions(formState.dimensions)) {
-      toast.error("Enter three positive measurements in inches, like 6 x 1.18 x 9.");
-      document.getElementById("dimensions")?.classList.add("bs_failed_input");
+    if(height === undefined) {
+      toast.error(`Enter a positive book height in ${heightUnit === "mm" ? "millimeters" : "inches"}.`);
+      document.getElementById("height")?.classList.add("bs_failed_input");
       validInput = false;
     }
-    else { document.getElementById("dimensions")?.classList.remove("bs_failed_input"); }
+    else { document.getElementById("height")?.classList.remove("bs_failed_input"); }
 
     if(!loggedIn()){
       toast.error("must be logged in to submit new spine");
@@ -171,15 +212,39 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
       validInput = false;
     }
 
-    if(!validInput) return;
+    if(!validInput || height === undefined) return;
+    if(fileReader.current || (unchangedDimensions === undefined && image === undefined)) {
+      toast.info("Wait for the spine image to finish loading.");
+      return;
+    }
 
+    let dimensions = unchangedDimensions;
+    if(dimensions === undefined) {
+      if(thickness === undefined) {
+        toast.error("Choose a readable, upright image cropped to the book spine.");
+        return;
+      }
+      dimensions = `${height} x ${Math.max(height * (2 / 3), thickness)} x ${thickness}`;
+    }
+
+    let domColor = "";
+    if(!keepUpload && image) {
+      try {
+        const colorThief = new ColorThief();
+        const rgb: number[] = colorThief.getColor(image);
+        domColor = "#" + rgb.map(value => value.toString(16)).join("");
+      } catch {
+        toast.error("Could not read the spine image. Choose another image and try again.");
+        return;
+      }
+    }
     widgetCallback(<Loading/>);
     //TODO: don't allow the user to "Save Changes" if no changes have been made. Probably best to disable to button.
-    const genSpinePostRequest = (domColor : string, keep_upload : boolean) : spinePostRequest => {
-      let data : spinePostRequest = {
+    const genSpinePostRequest = (dimensions: string) : spinePostRequest => {
+      const data : spinePostRequest = {
         title : formState.title,
         authorName : formState.authorName ? formState.authorName : "",
-        dimensions : formState.dimensions,
+        dimensions,
         genre : formState.genre ? formState.genre : "",
         pubDate : formState.pubDate ? formState.pubDate : "",
         isbn : prefill?.isbn ? prefill.isbn : "",
@@ -194,8 +259,8 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
       if(foundBook) {
         data.replace_img = true;
         data.upload_id = foundBook.upload_id;
-        data.keep_upload = keep_upload;
-        if(keep_upload) data.image = "empty";
+        data.keep_upload = keepUpload;
+        if(keepUpload) data.image = "empty";
       }
       return data;
     }
@@ -241,24 +306,7 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
 
 
 
-    //if b64image is a the foundBook URL, that means we've previously uploaded a spine and we're keeping the previous upload. Inform the backend so it keeps the same file and domColor
-    if(foundBook && b64Image === IMG_URL_PREFIX + foundBook.fileName) {
-      sendSpinePost(genSpinePostRequest("", true));
-      return;
-    }
-    let tempImage = new Image();
-    tempImage.src = b64Image;
-    tempImage.onload = () => {
-      const colorThief = new ColorThief();
-      const res = colorThief.getColor(tempImage);
-      const convertRGBArrToHex = (arr : Array<number>) => {
-        let str = "#";
-        arr.forEach(d => str = str.concat(d.toString(16)));
-        return str;
-      };
-      const domColor = convertRGBArrToHex(res);
-      sendSpinePost(genSpinePostRequest(domColor, false));
-    };
+    sendSpinePost(genSpinePostRequest(dimensions));
   };
     
   return(
@@ -266,8 +314,10 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
       <Title title="Upload Spine" backArrowOnClick={return_to_prev_page}/>
       <div className="upload_activity">
         <div className="spine_preview">
-          {!display_uploaded && <div className="no_img_selected" id="no_img_placeholder">?</div>}
-          {display_uploaded && <img src={b64Image} alt="uploaded_img" className="uploaded_img" id="uploaded_img" />}
+          {!b64Image && <div className="no_img_selected" id="no_img_placeholder">?</div>}
+          {b64Image && <img src={b64Image} alt="Book spine preview" className="uploaded_img" id="uploaded_img"
+            onLoad={event => setPreview({src: b64Image, image: event.currentTarget})}
+            onError={() => setPreview({src: b64Image, image: null})} />}
         </div>
         <div className="form_elements">
           <input id="imageInput" type="file" accept="image/png, image/jpg, image/jpeg" onChange={encodeImageFileAsURL} hidden />
@@ -275,10 +325,18 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="title" type="text" placeholder="title" defaultValue={formState.title} onChange={handleChange} disabled={disable_title}/>
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="book_id" type="text" placeholder="goodreads id" defaultValue={hardcoverOnly ? "Hardcover ID: " + identified!.hardcover_book_id : formState.book_id} onChange={handleChange} disabled={disable_book_id || hardcoverOnly} />
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="authorName" type="text" placeholder="author's name" defaultValue={formState.authorName} onChange={handleChange} disabled={disable_author}/>
-          {/*
-            TODO: only require the height of the image on upload - everything else can be calculated using an inch to pixel ratio on the image. That way the HxW ratio will exactly match the picture
-           */}
-          <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="dimensions" type="text" placeholder="book dimensions (&quot;6 x 1.18 x 9&quot;)" defaultValue={formState.dimensions} onChange={handleChange} />
+          <div className="upload_height">
+            <input className={"bs_text_input bs_text_input_".concat(colorScheme)} id="height" type="text" inputMode="decimal"
+              aria-label="Book height" placeholder="book height" value={heightInput}
+              onChange={event => changeHeight(event.target.value)} />
+            <select className={"bs_text_input bs_text_input_".concat(colorScheme)} aria-label="Height units" value={heightUnit}
+              onChange={event => changeHeightUnit(event.target.value === "mm" ? "mm" : "in")}>
+              <option value="in">in</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+          {unchangedDimensions === undefined && thickness !== undefined
+            && <output htmlFor="height">Estimated spine thickness {displayMeasurement(thickness, heightUnit, 3)} {heightUnit}</output>}
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="pubDate" type="text" placeholder="year published" defaultValue={formState.pubDate} onChange={handleChange} disabled={disable_pubDate}/>
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="genre" type="text" placeholder="genre" defaultValue={formState.genre} onChange={handleChange} disabled={disable_genre}/>
           <button className="bs_button" type="submit" id="uploadButton" onClick={submit}>{foundBook ? "Save Changes" : "Upload"}</button>

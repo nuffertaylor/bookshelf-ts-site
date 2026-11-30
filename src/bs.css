@@ -185,6 +185,20 @@ body {
   display:grid;
   grid-template-columns: 1fr;
 }
+.upload_height{
+  display:grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap:8px;
+  width:265px;
+  max-width:100%;
+}
+.upload_height .bs_text_input{
+  width:auto;
+  min-width:0;
+}
+.upload_height select{
+  padding-inline:12px;
+}
 .spine_preview{
   display:grid;
   place-items:center;
