@@ -1,4 +1,5 @@
 import React, { useContext, useRef, useState } from "react";
+import { Select } from "@mantine/core";
 import { getCookie, loggedIn, onlyNumbers, sendPostRequestToServer, split_dimensions_str_into_h_w_l } from "../utils/utilities";
 import { book, defaultProps, foundBook } from "../types/interfaces";
 import { Loading } from "./Loading";
@@ -329,11 +330,15 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
             <input className={"bs_text_input bs_text_input_".concat(colorScheme)} id="height" type="text" inputMode="decimal"
               aria-label="Book height" placeholder="book height" value={heightInput}
               onChange={event => changeHeight(event.target.value)} />
-            <select className={"bs_text_input bs_text_input_".concat(colorScheme)} aria-label="Height units" value={heightUnit}
-              onChange={event => changeHeightUnit(event.target.value === "mm" ? "mm" : "in")}>
-              <option value="in">in</option>
-              <option value="mm">mm</option>
-            </select>
+            <Select
+              aria-label="Height units"
+              data={["in", "mm"]}
+              value={heightUnit}
+              onChange={unit => { if(unit === "in" || unit === "mm") changeHeightUnit(unit); }}
+              allowDeselect={false}
+              radius="xl"
+              size="md"
+            />
           </div>
           {unchangedDimensions === undefined && thickness !== undefined
             && <output htmlFor="height">Estimated spine thickness {displayMeasurement(thickness, heightUnit, 3)} {heightUnit}</output>}

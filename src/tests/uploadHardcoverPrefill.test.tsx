@@ -25,6 +25,17 @@ describe("Upload spine height", () => {
   const book = {
     book_id: "", hardcover_book_id: 77, title: "Project Hail Mary", author: "Andy Weir",
   };
+  const originalResizeObserver = window.ResizeObserver;
+  beforeAll(() => {
+    window.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  });
+  afterAll(() => {
+    window.ResizeObserver = originalResizeObserver;
+  });
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -36,8 +47,10 @@ describe("Upload spine height", () => {
   };
   const heightInput = () => screen.getByRole("textbox", {name: "Book height"});
   const setHeight = (value: string) => fireEvent.change(heightInput(), {target: {value}});
-  const setHeightUnit = (value: string) =>
-    fireEvent.change(screen.getByRole("combobox", {name: "Height units"}), {target: {value}});
+  const setHeightUnit = (value: string) => {
+    fireEvent.mouseDown(screen.getByRole("searchbox", {name: "Height units"}));
+    fireEvent.mouseDown(screen.getByRole("option", {name: value}));
+  };
   const clickSubmit = (name: string) => fireEvent.click(screen.getByRole("button", {name}));
   const image = () => screen.getByRole("img", {name: "Book spine preview"});
   const loadImage = (width: number, height: number) => {
