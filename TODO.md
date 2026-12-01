@@ -1,7 +1,7 @@
 - automatically edit uploaded spine images - user draws a simple rectangle around the spine image and the site properly crops, rotates, and adjusts the perspective so the uploaded image perfectly fits in an upright rectangle.
-- only require the height of the image on upload - everything else can be calculated using an inch to pixel ratio on the image. That way the HxW ratio will exactly match the picture
 - persist the chosen edition per user/shelf (selection is session-only right now and resets when the shelf is re-fetched, except right after uploading an alternative edition)
-- allow user to reset password
-
-- IF all goodreads shelves are always lowercase, just make all shelf name inputs all lowercase to prevent them from submitting the wrong shelf name
-- fetch a list of all user's created shelves and provide them as options, rather than a text input field (not sure if possible)
+- add support for uploading multiple versions of a book spine (per ISBN perhaps) with contribution
+- don't load ALL leaderboard members, only top ten (and the currently logged in user, if applicable)
+- pagination for "your spine submissions", and add searchbar
+  -- same behavior might be valuable for other lists on the profile page.
+- the "genre" field should be populated by the hardcovcer integration
