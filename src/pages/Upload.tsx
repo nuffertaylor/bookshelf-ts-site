@@ -339,9 +339,9 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
               radius="xl"
               size="md"
             />
+            {unchangedDimensions === undefined && thickness !== undefined
+              && <output className="upload_spine_thickness" htmlFor="height">Estimated spine thickness {displayMeasurement(thickness, heightUnit, 3)} {heightUnit}</output>}
           </div>
-          {unchangedDimensions === undefined && thickness !== undefined
-            && <output htmlFor="height">Estimated spine thickness {displayMeasurement(thickness, heightUnit, 3)} {heightUnit}</output>}
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="pubDate" type="text" placeholder="year published" defaultValue={formState.pubDate} onChange={handleChange} disabled={disable_pubDate}/>
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="genre" type="text" placeholder="genre" defaultValue={formState.genre} onChange={handleChange} disabled={disable_genre}/>
           <button className="bs_button" type="submit" id="uploadButton" onClick={submit}>{foundBook ? "Save Changes" : "Upload"}</button>
