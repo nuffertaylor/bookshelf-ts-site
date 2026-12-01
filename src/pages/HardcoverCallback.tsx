@@ -56,8 +56,14 @@ export function HardcoverCallback({ widgetCallback, setLoginStatus } : Hardcover
 
     const failed = (message : string) => {
       toast.error(message);
-      if(pending.mode === "login") widgetCallback(<Login widgetCallback={widgetCallback} setLoginStatus={setLoginStatus}/>);
+      if(pending.mode === "login") widgetCallback(<Login widgetCallback={widgetCallback} setLoginStatus={setLoginStatus} returnTo={pending.returnTo}/>);
       else widgetCallback(<Profile widgetCallback={widgetCallback}/>);
+    };
+
+    const returnToOrigin = () => {
+      if(pending.returnTo === "profile") widgetCallback(<Profile widgetCallback={widgetCallback}/>);
+      else if(pending.returnTo === "contribute") widgetCallback(<HardcoverBookSearch widgetCallback={widgetCallback}/>);
+      else widgetCallback(<Create widgetCallback={widgetCallback} initialSource="hardcover"/>);
     };
 
     // Hardcover reports a denied or failed sign-in with ?error=...; tell the backend so it discards the state.
@@ -78,9 +84,7 @@ export function HardcoverCallback({ widgetCallback, setLoginStatus } : Hardcover
           const linked = data as linkBody;
           setHardcoverLink(linked.hardcover_username);
           toast.success("Hardcover linked" + (linked.hardcover_username ? " as " + linked.hardcover_username : "") + ".");
-          if(pending.returnTo === "profile") widgetCallback(<Profile widgetCallback={widgetCallback}/>);
-          else if(pending.returnTo === "contribute") widgetCallback(<HardcoverBookSearch widgetCallback={widgetCallback}/>);
-          else widgetCallback(<Create widgetCallback={widgetCallback} initialSource="hardcover"/>);
+          returnToOrigin();
           return;
         }
 
@@ -95,8 +99,7 @@ export function HardcoverCallback({ widgetCallback, setLoginStatus } : Hardcover
         setHardcoverLink(session.hardcover_username);
         setLoginStatus("profile");
         toast.success((session.is_new_account ? "Welcome, " : "Welcome back, ") + session.username + "!");
-        if(pending.returnTo === "contribute") widgetCallback(<HardcoverBookSearch widgetCallback={widgetCallback}/>);
-        else widgetCallback(<Create widgetCallback={widgetCallback} initialSource="hardcover"/>);
+        returnToOrigin();
       });
   // eslint-disable-next-line
   }, []);

@@ -1,7 +1,7 @@
 import React, {useContext, useEffect, useState} from 'react';
 import { defaultProps } from '../types/interfaces';
 import { sendPostRequestToServer, setCookie } from '../utils/utilities';
-import { setHardcoverLink, startHardcoverAuth } from '../utils/hardcover';
+import { HardcoverReturn, setHardcoverLink, startHardcoverAuth } from '../utils/hardcover';
 import { Profile } from './Profile';
 import { Loading } from './Loading';
 import { ColorSchemeCtx } from '../ColorSchemeContext';
@@ -24,10 +24,11 @@ interface loginregisterResponse {
 }
 
 interface loginProps extends defaultProps {
-  setLoginStatus : Function
+  setLoginStatus : Function,
+  returnTo ?: HardcoverReturn
 }
 
-export function Login({widgetCallback, setLoginStatus} : loginProps){
+export function Login({widgetCallback, setLoginStatus, returnTo = "profile"} : loginProps){
   const { colorScheme } = useContext(ColorSchemeCtx);
   // New accounts use Hardcover. The password form is only for accounts made before that, so it starts hidden.
   const [showLegacyLogin, setShowLegacyLogin] = useState<boolean>(false);
@@ -35,8 +36,8 @@ export function Login({widgetCallback, setLoginStatus} : loginProps){
   // New accounts are created by signing in with Hardcover. This password form is for accounts made before that.
   const signInWithHardcover = ()=>{
     widgetCallback(<Loading />);
-    startHardcoverAuth("login", "create", ()=>{
-      widgetCallback(<Login widgetCallback={widgetCallback} setLoginStatus={setLoginStatus}/>);
+    startHardcoverAuth("login", returnTo, ()=>{
+      widgetCallback(<Login widgetCallback={widgetCallback} setLoginStatus={setLoginStatus} returnTo={returnTo}/>);
     });
   };
 
@@ -77,7 +78,7 @@ export function Login({widgetCallback, setLoginStatus} : loginProps){
       }
       else {
         toast.error(typeof parsed_res.body === 'string' ? parsed_res.body : "Something went wrong with your login.");
-        widgetCallback(<Login widgetCallback={widgetCallback} setLoginStatus={setLoginStatus}/>);
+        widgetCallback(<Login widgetCallback={widgetCallback} setLoginStatus={setLoginStatus} returnTo={returnTo}/>);
       }
     });
   };

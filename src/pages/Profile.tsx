@@ -41,6 +41,7 @@ export function Profile({widgetCallback} : defaultProps){
   const hardcoverUsername = getCookie("hardcover_username");
   const hardcoverNeedsReauth = !!getCookie("hardcover_needs_reauth");
   const [linkingHardcover, setLinkingHardcover] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const loading = [<Loading/>];
   const [submissionsSection, setSubmissionsSection] = useState(loading);
   const [shelvesSection, setShelvesSection] = useState(loading);
@@ -56,6 +57,11 @@ export function Profile({widgetCallback} : defaultProps){
   const linkHardcover = () => {
     setLinkingHardcover(true);
     startHardcoverAuth("link", "profile", () => setLinkingHardcover(false));
+  };
+
+  const handleLogout = () => {
+    setLoggingOut(true);
+    logout();
   };
 
   //async load submissions section
@@ -231,6 +237,8 @@ export function Profile({widgetCallback} : defaultProps){
     });
   }
 
+  if(loggingOut) return <div role="status" aria-label="Logging out"><Loading/></div>;
+
   return(
     <div>
       <div className={viewSelected ? "" : "hide"}>
@@ -272,7 +280,7 @@ export function Profile({widgetCallback} : defaultProps){
           </div>
         </div>
         <div className="bs_center_grid">
-          <button onClick={logout} className="bs_button bs_logout_button">logout</button>
+          <button onClick={handleLogout} className="bs_button bs_logout_button">logout</button>
         </div>
       </div>
     </div>
