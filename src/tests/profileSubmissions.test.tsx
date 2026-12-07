@@ -31,6 +31,7 @@ const books = [
 ];
 const success = (body: unknown) => JSON.stringify({ statusCode: 200, body });
 const toggle = () => screen.getByRole("button", { name: "Your Spine Submissions" });
+const loading = () => screen.getByRole("status", { name: "Loading spine submissions" });
 const search = () => screen.getByRole("searchbox", { name: "Search spine submissions" });
 const query = (value: string) => fireEvent.change(search(), { target: { value } });
 const previous = () => screen.getByRole("button", { name: "Previous" });
@@ -59,6 +60,9 @@ it("loads once, sorts the list and pages before and after case-insensitive searc
   fireEvent.click(toggle());
   expect(get).toHaveBeenCalledWith("getbookspinesbysubmitter", "username=reader", expect.any(Function));
   expect(toggle()).toHaveAttribute("aria-expanded", "true");
+  expect(loading().querySelector(".bs_loading")).toBeInTheDocument();
+  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  expect(screen.queryByRole("list", { name: "Spine submissions" })).not.toBeInTheDocument();
   fireEvent.click(toggle());
   fireEvent.click(toggle());
   expect(get).toHaveBeenCalledTimes(1);
@@ -125,8 +129,10 @@ it.each([
   fireEvent.click(toggle());
   respond(0, response);
   expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong loading your spine submissions.");
+  expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(get).toHaveBeenCalledTimes(2);
+  expect(loading()).toBeInTheDocument();
   respond(1, success(books));
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("1–50 of 53");
@@ -157,10 +163,16 @@ it("restores the filtered page and scroll from Upload and refreshes once after a
     fireEvent.change(screen.getByPlaceholderText("title"), { target: { value: "Guide to Lighthouses" } });
     fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
     expect(post).toHaveBeenCalledWith("spine", expect.objectContaining({ upload_id: "upload-51" }), expect.any(Function));
+    scrollTo.mockClear();
     act(() => post.mock.calls[0][2](success({ upload_id: ["replacement"], already_uploaded: false })));
     expect(get).toHaveBeenCalledTimes(2);
+    expect(loading()).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+    expect(scrollTo).not.toHaveBeenCalled();
     const edited = { ...atlasBooks[50], upload_id: "replacement", title: "Guide to Lighthouses" };
     respond(1, success(books.map(book => book.upload_id === "upload-51" ? edited : book)));
+    expect(scrollTo).toHaveBeenCalledWith(0, 830);
     expect(search()).toHaveValue("  AtLaS 0 ");
     expect(screen.getByRole("status")).toHaveTextContent("1–50 of 50");
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
@@ -187,7 +199,8 @@ it("keeps cached rows read-only after a failed refresh until Retry loads the new
   expect(row()).toBeDisabled();
   expect(screen.getByRole("alert")).toHaveTextContent("Retry to edit your submissions.");
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(row()).toBeDisabled();
+  expect(loading()).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: book.title })).not.toBeInTheDocument();
   respond(2, success([updated]));
 
   expect(row()).toBeEnabled();

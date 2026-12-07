@@ -528,12 +528,15 @@ text-align:center;
   border: 0;
   padding: 0;
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
 .bs_submissions_toggle{
   color: inherit;
   align-items: center;
+  text-align: center;
+}
+.bs_submissions_action{
+  text-align: left;
 }
 .bs_submissions_action:hover:not(:disabled){
   text-decoration: underline;

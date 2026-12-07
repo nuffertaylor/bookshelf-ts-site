@@ -3,6 +3,7 @@ import { ColorSchemeCtx } from '../ColorSchemeContext';
 import { foundBook } from '../types/interfaces';
 import { alphabetize_list_by_title } from '../utils/sorting';
 import { sendGetRequestToServer } from '../utils/utilities';
+import { Loading } from './Loading';
 import { Upload } from './Upload';
 
 interface SpineSubmissionsProps {
@@ -26,6 +27,8 @@ export function SpineSubmissions({ username, editorOpen, onEditorChange }: Spine
   const returnToSubmission = useRef<{ scrollY: number; trigger?: HTMLButtonElement } | null>(null);
 
   const searchTerm = submissionQuery.trim().toLowerCase();
+  const loading = submissionsStatus === "loading";
+  const showSubmissions = !loading && submissions !== null;
   const matchingSubmissions = useMemo(() => submissions?.filter(book =>
     book.title.toLowerCase().includes(searchTerm) || (book.author ?? "").toLowerCase().includes(searchTerm)
   ) ?? [], [submissions, searchTerm]);
@@ -39,13 +42,15 @@ export function SpineSubmissions({ username, editorOpen, onEditorChange }: Spine
   }, [pageCount]);
 
   useLayoutEffect(() => {
-    if (!editorOpen && returnToSubmission.current) {
+    if (!editorOpen && !loading && returnToSubmission.current) {
       const { scrollY, trigger } = returnToSubmission.current;
-      trigger?.focus({ preventScroll: true });
-      window.scrollTo(0, scrollY);
+      if (submissionsOpen) {
+        trigger?.focus({ preventScroll: true });
+        window.scrollTo(0, scrollY);
+      }
       returnToSubmission.current = null;
     }
-  }, [editorOpen]);
+  }, [editorOpen, loading, submissionsOpen]);
 
   const loadSubmissions = async () => {
     if (submissionsInFlight.current) return;
@@ -111,22 +116,24 @@ export function SpineSubmissions({ username, editorOpen, onEditorChange }: Spine
         <span aria-hidden="true" className={`arrow ${submissionsOpen ? "arrow-down" : "arrow-right"} arrow_${colorScheme}`}></span>
       </button>
       <div id={submissionsId} className="bs_submissions_panel" hidden={!submissionsOpen}>
-        <input type="search" aria-label="Search spine submissions" placeholder="Search by title or author"
-          className={`bs_text_input bs_text_input_${colorScheme} bs_submissions_search`} value={submissionQuery}
-          onChange={event => {
-            setSubmissionQuery(event.target.value);
-            setSubmissionPage(1);
-          }} />
-        <div className="bs_submissions_pagination">
-          <span role="status">
-            {submissionsStatus === "loading" && "Loading spine submissions…"}
-            {submissionsStatus !== "loading" && submissions !== null && (
+        {showSubmissions && (
+          <input type="search" aria-label="Search spine submissions" placeholder="Search by title or author"
+            className={`bs_text_input bs_text_input_${colorScheme} bs_submissions_search`} value={submissionQuery}
+            onChange={event => {
+              setSubmissionQuery(event.target.value);
+              setSubmissionPage(1);
+            }} />
+        )}
+        <div className={showSubmissions ? "bs_submissions_pagination" : undefined} hidden={!loading && !showSubmissions}>
+          <div role="status" aria-label={loading ? "Loading spine submissions" : undefined}>
+            {loading && <Loading/>}
+            {showSubmissions && (
               submissions.length === 0 ? "You haven't submitted any book spine images."
                 : matchingSubmissions.length === 0 ? "No spine submissions match your search."
                 : `${pageStart + 1}–${pageEnd} of ${matchingSubmissions.length}`
             )}
-          </span>
-          {pageCount > 1 && (
+          </div>
+          {showSubmissions && pageCount > 1 && (
             <div className="bs_submissions_page_buttons">
               <button type="button" className="bs_button" disabled={currentPage === 1}
                 onClick={() => setSubmissionPage(currentPage - 1)}>Previous</button>
@@ -144,18 +151,20 @@ export function SpineSubmissions({ username, editorOpen, onEditorChange }: Spine
             <button type="button" className="bs_button bs_submissions_retry" onClick={loadSubmissions}>Retry</button>
           </div>
         )}
-        <ul className="bs_submissions_list" aria-label="Spine submissions">
-          {matchingSubmissions.slice(pageStart, pageEnd).map(book => (
-            <li key={book.upload_id} className="bs_submissions_item">
-              <button type="button" className={`bs_submissions_action a_${colorScheme}`}
-                aria-label={book.title} title={book.title} disabled={submissionsStatus !== "loaded"}
-                onClick={event => openSubmission(book, event.currentTarget)}>
-                {book.title.length > 30 ? book.title.substring(0, 27) + "..." : book.title}
-              </button>
-              <div className="bs_box_line"></div>
-            </li>
-          ))}
-        </ul>
+        {showSubmissions && (
+          <ul className="bs_submissions_list" aria-label="Spine submissions">
+            {matchingSubmissions.slice(pageStart, pageEnd).map(book => (
+              <li key={book.upload_id} className="bs_submissions_item">
+                <button type="button" className={`bs_submissions_action a_${colorScheme}`}
+                  aria-label={book.title} title={book.title} disabled={submissionsStatus !== "loaded"}
+                  onClick={event => openSubmission(book, event.currentTarget)}>
+                  {book.title.length > 30 ? book.title.substring(0, 27) + "..." : book.title}
+                </button>
+                <div className="bs_box_line"></div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </>
   );
