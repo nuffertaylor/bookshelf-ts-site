@@ -3,11 +3,11 @@ import nextId from 'react-id-generator';
 import { toast } from 'react-toastify';
 import { ColorSchemeCtx } from '../ColorSchemeContext';
 import { IMG_URL_PREFIX } from '../types/constants';
-import { book, defaultProps, foundBook, shelfImage, user } from '../types/interfaces';
+import { book, defaultProps, shelfImage, user } from '../types/interfaces';
 import { getCookie, logout, onlyNumbers, remove_non_numeric_char_from_str, remove_query_string, remove_text_title, sendGetRequestToServer, sendPostRequestToServer, setCookie } from '../utils/utilities';
 import { Loading } from './Loading';
-import { alphabetize_by_title_algo, alphabetize_list_by_title } from './SortBy';
-import { Upload } from './Upload';
+import { alphabetize_by_title_algo } from '../utils/sorting';
+import { SpineSubmissions } from './SpineSubmissions';
 import { YourShelf } from './YourShelf';
 import { UnfoundRow } from './UnfoundUpload';
 import { startHardcoverAuth } from '../utils/hardcover';
@@ -15,10 +15,6 @@ import { startHardcoverAuth } from '../utils/hardcover';
 interface setusergridRes{
   statusCode : number,
   body : user
-}
-interface getbookspinesbysubmitterResponse{
-  statusCode : number,
-  body : foundBook[]
 }
 interface getownershelvesResponse{
   statusCode : number,
@@ -33,7 +29,6 @@ interface getunfoundtouploadResponse{
 export function Profile({widgetCallback} : defaultProps){
   const username = getCookie("username");
   const authtoken = getCookie("authtoken");
-  const [yourSubmissionsArrow, setYourSubmissionsArrow] = useState("arrow-right");
   const [yourBookshelvesArrow, setYourBookshelvesArrow] = useState("arrow-right");
   const [yourUnfoundArrow, setYourUnfoundArrow] = useState("arrow-right");
   const gr_id = getCookie("goodreads_id");
@@ -43,16 +38,12 @@ export function Profile({widgetCallback} : defaultProps){
   const [linkingHardcover, setLinkingHardcover] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const loading = [<Loading/>];
-  const [submissionsSection, setSubmissionsSection] = useState(loading);
   const [shelvesSection, setShelvesSection] = useState(loading);
   const [unfoundSection, setUnfoundSection] = useState(loading);
-  const [loadedSubmissions, setLoadedSubmissions] = useState(false);
   const [loadedShelves, setLoadedShelves] = useState(false);
   const [loadedUnfound, setLoadedUnfound] = useState(false);
   const { colorScheme } = useContext(ColorSchemeCtx);
-  const [viewSelected, setViewSelected] = useState<null | ReactElement>(null);
-  const setViewSelectedCallback = (re: ReactElement) => setViewSelected(re);
-  let scrollPosition = 0;
+  const [editorView, setEditorView] = useState<ReactElement | null>(null);
 
   const linkHardcover = () => {
     setLinkingHardcover(true);
@@ -62,55 +53,6 @@ export function Profile({widgetCallback} : defaultProps){
   const handleLogout = () => {
     setLoggingOut(true);
     logout();
-  };
-
-  //async load submissions section
-  const async_load_submissions = () => {
-    sendGetRequestToServer("getbookspinesbysubmitter", "username=".concat(username), (res:string)=>{
-      const parsedRes : getbookspinesbysubmitterResponse = JSON.parse(res);
-      if(parsedRes.statusCode !== 200){
-        setSubmissionsSection([<div key={nextId()} className="profile_err_text_container"><span className="profile_err_text">Something went wrong loading your spine submissions.</span></div>]);
-        return;
-      }
-
-      const foundBooks : foundBook[] = alphabetize_list_by_title(parsedRes.body);
-
-      if(!foundBooks || foundBooks.length === 0){
-        setSubmissionsSection([<div key={nextId()} className="profile_err_text_container"><span className="profile_err_text">You haven't submitted any book spine images.</span></div>]);
-        return;
-      }
-
-      const built = foundBooks.map(b => {
-        let title = b.title;
-        if(title.length > 30) title = title.substring(0, 27) + "...";
-        return (
-        <div key={b.upload_id} style={{userSelect: "none", cursor: "pointer"}}>
-          <span
-            className={"a_".concat(colorScheme)}
-            key={b.upload_id.concat(b.fileName)} 
-            onClick={() => {
-              scrollPosition = window.pageYOffset;
-              setViewSelected(
-                <Upload 
-                  foundBook={b}
-                  widgetCallback={setViewSelectedCallback}
-                  originCallback={() => {
-                    setViewSelected(null);
-                    setTimeout(() => window.scrollTo(0, scrollPosition), 0);
-                  }}
-                />);
-            }}
-          >
-            {title}
-          </span>
-          <div key={b.upload_id.concat("line")} style={{marginTop:"10px"}} className="bs_box_line"></div>
-        </div>
-        );
-      }
-      );
-      setSubmissionsSection(built);
-      setLoadedSubmissions(true);
-    });
   };
 
   //async load shelves section
@@ -185,11 +127,6 @@ export function Profile({widgetCallback} : defaultProps){
     return "arrow-right";
   }
 
-  const flipSubmissions = ()=>{
-    setYourSubmissionsArrow(flipArrow);
-    if(!loadedSubmissions) async_load_submissions();
-  }
-
   const flipBookshelves = ()=>{
     setYourBookshelvesArrow(flipArrow);
     if(!loadedShelves) async_load_shelves();
@@ -241,21 +178,15 @@ export function Profile({widgetCallback} : defaultProps){
 
   return(
     <div>
-      <div className={viewSelected ? "" : "hide"}>
-        {viewSelected}
+      <div className={editorView ? "" : "hide"}>
+        {editorView}
       </div>
-      <div className={viewSelected ? "hide" : "bs_profile_box"}>
+      <div className="bs_profile_box" hidden={!!editorView}>
         <div className="bs_profile_title">
           <span className="bs_unfound_title">{username}'s Profile</span>
         </div>
         <div className="bs_profile_body">
-          <div className="bs_submissions_row" onClick={flipSubmissions}>
-            <span>Your Spine Submissions</span>
-            <span className={("arrow " + yourSubmissionsArrow) + " arrow_" + colorScheme}></span>
-          </div>
-          <div style={{display : yourSubmissionsArrow === "arrow-right" ? "none" : "block"}}>
-            {submissionsSection}
-          </div>
+          <SpineSubmissions username={username} editorOpen={!!editorView} onEditorChange={setEditorView}/>
           <div className="bs_submissions_row" onClick={flipBookshelves}>
             <span>Your Saved Virtual Bookshelves</span>
             <span className={("arrow " + yourBookshelvesArrow) + " arrow_" + colorScheme}></span>

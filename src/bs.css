@@ -438,7 +438,23 @@ text-align:center;
   width:100%;
   display:grid;
   grid-template-columns: .5fr 2fr .5fr;
+  align-items: center;
   margin-bottom:10px;
+}
+.bs_title_back{
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+.bs_title_back .arrow-left{
+  margin: 0;
 }
 .arrow {
   display: inline-block;
@@ -505,6 +521,64 @@ text-align:center;
   margin-bottom:20px;
   user-select: none;
   cursor:pointer;
+}
+.bs_submissions_toggle,
+.bs_submissions_action{
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bs_submissions_toggle{
+  color: inherit;
+  align-items: center;
+}
+.bs_submissions_action:hover:not(:disabled){
+  text-decoration: underline;
+}
+.bs_submissions_action:disabled{
+  color: inherit;
+  cursor: default;
+}
+.bs_submissions_panel{
+  margin-bottom: 20px;
+}
+.bs_submissions_search{
+  width: 100%;
+  margin-bottom: 10px;
+}
+.bs_submissions_search.bs_text_input_dark::placeholder{
+  color: #a9abb3;
+}
+.bs_submissions_pagination{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.bs_submissions_page_buttons{
+  display: flex;
+  gap: 8px;
+}
+.bs_submissions_page_buttons .bs_button,
+.bs_submissions_panel .bs_submissions_retry{
+  width: auto;
+  height: auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: .875em;
+}
+.bs_submissions_list{
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.bs_submissions_item .bs_box_line{
+  margin-top: 10px;
 }
 .bs_gr_id_input{
   width:80%;

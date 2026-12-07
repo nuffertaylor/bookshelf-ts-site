@@ -18,7 +18,9 @@ export function Title({backArrowOnClick=()=>{}, title, includeBottomLine=true, i
         <div className="unfound_row" id="sectionTitle">
           <div className="bs_title_arrow">
             {includeArrow &&
-            <span className={"arrow arrow-left arrow_".concat(colorScheme)} onClick={onClickWrapper}></span>
+              <button type="button" className="bs_title_back" aria-label="Back" onClick={onClickWrapper}>
+                <span aria-hidden="true" className={`arrow arrow-left arrow_${colorScheme}`}></span>
+              </button>
             }
             {!includeArrow && <div></div>}
             <span className="bs_unfound_title">{title}{titleExtra}</span>

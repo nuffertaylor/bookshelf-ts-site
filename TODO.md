@@ -2,6 +2,3 @@
 - persist the chosen edition per user/shelf (selection is session-only right now and resets when the shelf is re-fetched, except right after uploading an alternative edition)
 - add support for uploading multiple versions of a book spine (per ISBN perhaps) with contribution
 - don't load ALL leaderboard members, only top ten (and the currently logged in user, if applicable)
-- pagination for "your spine submissions", and add searchbar
-  -- same behavior might be valuable for other lists on the profile page.
-- the "genre" field should be populated by the hardcovcer integration
