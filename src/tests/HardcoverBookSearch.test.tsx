@@ -206,12 +206,12 @@ describe("picking a result", () => {
   it("opens Upload prefilled for a Hardcover-only book, and going back restores the same query", () => {
     const { widgetCallback, showWidget } = renderSearch();
     type("hail"); search();
-    resolve(0, ok(book(77, "Project Hail Mary")));
+    resolve(0, ok({ ...book(77, "Project Hail Mary"), genre : "Science Fiction" }));
     fireEvent.click(screen.getByText("Project Hail Mary"));
 
     const upload = widgetCallback.mock.calls[0][0];
     expect(upload.props.prefill).toEqual({
-      book_id : "", hardcover_book_id : 77, title : "Project Hail Mary", author : "Some Author", pubDate : "2021", isbn : "1", isbn13 : "2"
+      book_id : "", hardcover_book_id : 77, title : "Project Hail Mary", author : "Some Author", pubDate : "2021", isbn : "1", isbn13 : "2", genre : "Science Fiction"
     });
 
     showWidget();

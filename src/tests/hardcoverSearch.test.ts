@@ -31,6 +31,18 @@ describe("searchHardcoverBooks", () => {
     expect(search()).toEqual({ kind : "ok", results });
   });
 
+  it("trims a genre suggestion", () => {
+    reply(200, { results : [{ hardcover_book_id : 1, title : "Project Hail Mary", genre : "  Science Fiction  " }] });
+    expect(search()).toMatchObject({ kind : "ok", results : [{ genre : "Science Fiction" }] });
+  });
+
+  it.each([[undefined], [null], [12], [{}], [["Memoir"]], [" \t "]])("omits an unusable genre (%p)", genre => {
+    reply(200, { results : [{ hardcover_book_id : 1, title : "Project Hail Mary", genre }] });
+    const outcome = search();
+    if(outcome.kind !== "ok") throw new Error("Expected search results");
+    expect(outcome.results[0]).not.toHaveProperty("genre");
+  });
+
   it("drops items without a numeric id and a string title, and coerces the rest", () => {
     reply(200, { results : [
       null, "x", 7, { title : "No id" }, { hardcover_book_id : "3", title : "String id" }, { hardcover_book_id : null, title : "Null id" },

@@ -75,16 +75,15 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
   // Books that came from a Hardcover shelf have a Hardcover id but no Goodreads id.
   const identified = foundBook ?? prefill;
   const hardcoverOnly = !!identified && !identified.book_id && !!identified.hardcover_book_id;
-  let disable_title = false, disable_book_id = false, disable_author = false, disable_pubDate = false, disable_genre = false;
+  let disable_title = false, disable_book_id = false, disable_author = false, disable_pubDate = false;
   let defaultFormState : uploadForm = {title:"", book_id:"", pubDate:"", authorName:"", genre:""}
   if(prefill) {
-    defaultFormState = {title : prefill.title, book_id : prefill.book_id, pubDate : prefill.pubDate, authorName : prefill.author, genre : prefill.genre};
+    defaultFormState = {title : prefill.title, book_id : prefill.book_id, pubDate : prefill.pubDate, authorName : prefill.author, genre : prefill.genre ?? ""};
      //use !! to convert non-empty string to true
     disable_title = !!prefill.title;
     disable_book_id = !!prefill.book_id;
     disable_author = !!prefill.author;
     disable_pubDate = !!prefill.pubDate;
-    disable_genre = !!prefill.genre;
   }
   if(foundBook) {
     defaultFormState = {title : foundBook.title, book_id : foundBook.book_id, pubDate : foundBook.pubDate, authorName : foundBook.author, genre : foundBook.genre};
@@ -343,7 +342,7 @@ export function Upload({widgetCallback, prefill, originCallback, foundBook} : up
               && <output className="upload_spine_thickness" htmlFor="height">Estimated spine thickness {displayMeasurement(thickness, heightUnit, 3)} {heightUnit}</output>}
           </div>
           <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="pubDate" type="text" placeholder="year published" defaultValue={formState.pubDate} onChange={handleChange} disabled={disable_pubDate}/>
-          <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="genre" type="text" placeholder="genre" defaultValue={formState.genre} onChange={handleChange} disabled={disable_genre}/>
+          <input className={"bs_text_input bs_text_input_".concat(colorScheme)}  id="genre" type="text" placeholder="genre" defaultValue={formState.genre} onChange={handleChange}/>
           <button className="bs_button" type="submit" id="uploadButton" onClick={submit}>{foundBook ? "Save Changes" : "Upload"}</button>
         </div>
       </div>

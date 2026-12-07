@@ -161,6 +161,7 @@ export interface hardcoverSearchResult {
   pubDate ?: string,
   isbn ?: string,
   isbn13 ?: string,
+  genre ?: string,
   already_uploaded : boolean
 }
 
@@ -176,10 +177,12 @@ function cleanSearchResult(item : unknown) : hardcoverSearchResult[] {
   if(!item || typeof item !== "object") return [];
   const r = item as Record<string, unknown>;
   if(typeof r.hardcover_book_id !== "number" || !Number.isFinite(r.hardcover_book_id) || typeof r.title !== "string") return [];
+  const genre = typeof r.genre === "string" ? r.genre.trim() : "";
   return [{
     hardcover_book_id : r.hardcover_book_id, title : r.title,
     subtitle : optionalText(r.subtitle), author : optionalText(r.author), pubDate : optionalText(r.pubDate),
-    isbn : optionalText(r.isbn), isbn13 : optionalText(r.isbn13), already_uploaded : r.already_uploaded === true
+    isbn : optionalText(r.isbn), isbn13 : optionalText(r.isbn13), already_uploaded : r.already_uploaded === true,
+    ...(genre ? { genre } : {})
   }];
 }
 

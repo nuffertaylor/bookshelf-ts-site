@@ -14,14 +14,22 @@ jest.mock('../utils/utilities', () => ({
 describe("the real Upload with a Hardcover prefill", () => {
   it("renders the prefilled book without a Goodreads id", () => {
     render(<Upload widgetCallback={jest.fn()} originCallback={jest.fn()}
-      prefill={{ book_id : "", hardcover_book_id : 77, title : "Project Hail Mary", author : "Andy Weir", pubDate : "2021", isbn : "", isbn13 : "" } as any}/>);
+      prefill={{ book_id : "", hardcover_book_id : 77, title : "Project Hail Mary", author : "Andy Weir", pubDate : "2021", isbn : "", isbn13 : "" }}/>);
     expect(screen.getByDisplayValue("Project Hail Mary")).toBeDisabled();
     expect(screen.getByDisplayValue("Andy Weir")).toBeDisabled();
     expect(screen.getByDisplayValue("2021")).toBeDisabled();
+    expect(screen.getByPlaceholderText("genre")).toHaveValue("");
+    expect(screen.getByPlaceholderText("genre")).toBeEnabled();
+  });
+
+  it("allows editing a genre prefilled for a book with a Goodreads id", () => {
+    render(<Upload widgetCallback={jest.fn()} originCallback={jest.fn()}
+      prefill={{ book_id : "77", title : "Project Hail Mary", author : "Andy Weir", genre : "Science Fiction" }}/>);
+    expect(screen.getByPlaceholderText("genre")).toBeEnabled();
   });
 });
 
-describe("Upload spine height", () => {
+describe("submitting a spine with Upload", () => {
   const book = {
     book_id: "", hardcover_book_id: 77, title: "Project Hail Mary", author: "Andy Weir",
   };
@@ -66,6 +74,26 @@ describe("Upload spine height", () => {
     fireEvent.change(screen.getByLabelText("Choose File"), {target: {files: [file]}});
     await waitFor(() => expect(image().getAttribute("src")).toMatch(/^data:image\/png/));
   };
+
+  it.each([
+    ["keeping", undefined, "Science Fiction"],
+    ["replacing", "Adventure", "Adventure"],
+    ["clearing", "", ""],
+  ])("submits the genre after %s the Hardcover suggestion", async (_action, replacement, expected) => {
+    render(<Upload widgetCallback={jest.fn()} originCallback={jest.fn()}
+      prefill={{ ...book, genre : "Science Fiction" }}/>);
+    const genre = screen.getByPlaceholderText("genre");
+    expect(genre).toHaveValue("Science Fiction");
+    expect(genre).toBeEnabled();
+    if(replacement !== undefined) fireEvent.change(genre, {target: {value: replacement}});
+    setHeight("9");
+    await chooseFile();
+    loadImage(120, 900);
+    clickSubmit("Upload");
+    expect(sendPostRequestToServer).toHaveBeenCalledWith("spine", expect.objectContaining({
+      hardcover_book_id: 77, genre: expected,
+    }), expect.any(Function));
+  });
 
   it.each([
     ["empty input", ""],

@@ -149,7 +149,7 @@ export function HardcoverBookSearch({ widgetCallback, initialQuery = "", focusSe
       <Upload
         widgetCallback={widgetCallback}
         originCallback={originCallback}
-        prefill={{ book_id : "", hardcover_book_id : r.hardcover_book_id, title : r.title, author : r.author ?? "", pubDate : yearOf(r.pubDate), isbn : String(r.isbn ?? ""), isbn13 : String(r.isbn13 ?? "") }}
+        prefill={{ book_id : "", hardcover_book_id : r.hardcover_book_id, title : r.title, author : r.author ?? "", pubDate : yearOf(r.pubDate), isbn : String(r.isbn ?? ""), isbn13 : String(r.isbn13 ?? ""), genre : r.genre }}
       />
     );
   };
